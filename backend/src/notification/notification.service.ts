@@ -114,6 +114,9 @@ export class NotificationService {
 
     // FIXED para grupo
     if (dto.type === NotificationType.FIXED && !dto.recipientId && dto.groupId) {
+      await this.validator.validateGroupExists(dto.groupId);
+      await this.validator.ensureGroupAccess(dto.groupId, senderId);
+
       const participants = await this.prisma.participant.findMany({
         where: { groupId: dto.groupId },
         select: { userId: true },

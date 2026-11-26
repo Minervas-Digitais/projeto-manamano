@@ -134,6 +134,22 @@ describe('Category', () => {
 
       expect(res.status).toBe(401);
     });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+      const group = await createGroup(prismaService);
+
+      const res = await request(app.getHttpServer())
+        .post('/category')
+        .set('Authorization', `Bearer ${outsider.token}`)
+        .send({
+          name: 'Teste',
+          type: 'NORMAL',
+          groupId: group.id,
+        });
+
+      expect(res.status).toBe(403);
+    });
   });
 
   describe('findAll()', () => {
@@ -208,6 +224,18 @@ describe('Category', () => {
 
       expect(res.status).toBe(401);
     });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+      const group = await createGroup(prismaService);
+      await createParticipant(prismaService, { userId: user.id, groupId: group.id });
+
+      const res = await request(app.getHttpServer())
+        .get(`/category/group/${group.id}`)
+        .set('Authorization', `Bearer ${outsider.token}`);
+
+      expect(res.status).toBe(403);
+    });
   });
 
   describe('findOne()', () => {
@@ -239,6 +267,20 @@ describe('Category', () => {
       const res = await request(app.getHttpServer()).get('/category/qualquer-id');
 
       expect(res.status).toBe(401);
+    });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+      const group = await createGroup(prismaService);
+      await createParticipant(prismaService, { userId: user.id, groupId: group.id });
+
+      const category = await createCategory(prismaService, { groupId: group.id });
+
+      const res = await request(app.getHttpServer())
+        .get(`/category/${category.id}`)
+        .set('Authorization', `Bearer ${outsider.token}`);
+
+      expect(res.status).toBe(403);
     });
   });
 
@@ -293,6 +335,21 @@ describe('Category', () => {
 
       expect(res.status).toBe(401);
     });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+      const group = await createGroup(prismaService);
+      await createParticipant(prismaService, { userId: user.id, groupId: group.id });
+
+      const category = await createCategory(prismaService, { groupId: group.id });
+
+      const res = await request(app.getHttpServer())
+        .patch(`/category/${category.id}`)
+        .set('Authorization', `Bearer ${outsider.token}`)
+        .send({ name: 'Atualizada' });
+
+      expect(res.status).toBe(403);
+    });
   });
 
   describe('remove()', () => {
@@ -329,6 +386,20 @@ describe('Category', () => {
       const res = await request(app.getHttpServer()).delete('/category/qualquer-id');
 
       expect(res.status).toBe(401);
+    });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+      const group = await createGroup(prismaService);
+      await createParticipant(prismaService, { userId: user.id, groupId: group.id });
+
+      const category = await createCategory(prismaService, { groupId: group.id });
+
+      const res = await request(app.getHttpServer())
+        .delete(`/category/${category.id}`)
+        .set('Authorization', `Bearer ${outsider.token}`);
+
+      expect(res.status).toBe(403);
     });
   });
 

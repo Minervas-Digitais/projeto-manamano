@@ -511,6 +511,25 @@ describe('SavedPost (paginado com DTO global)', () => {
         .send({ postId: 'any' });
       expect(res.status).toBe(401);
     });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+      const owner = await createUserWithToken(prismaService, authService);
+      const otherPost = await createPost(prismaService, {
+        title: 'OutsiderPost',
+        input: 'x',
+        userId: owner.user.id,
+        groupId: group.id,
+        categoryId: category.id,
+      });
+
+      const res = await request(app.getHttpServer())
+        .post('/saved-post')
+        .set('Authorization', `Bearer ${outsider.token}`)
+        .send({ postId: otherPost.id });
+
+      expect(res.status).toBe(403);
+    });
   });
 
   describe('removeSavedPost', () => {
@@ -578,6 +597,29 @@ describe('SavedPost (paginado com DTO global)', () => {
         .delete('/saved-post/some-id')
         .set('Authorization', 'Bearer invalid');
       expect(res.status).toBe(401);
+    });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+      const owner = await createUserWithToken(prismaService, authService);
+      const otherPost = await createPost(prismaService, {
+        title: 'OutsiderDelete',
+        input: 'x',
+        userId: owner.user.id,
+        groupId: group.id,
+        categoryId: category.id,
+      });
+
+      await request(app.getHttpServer())
+        .post('/saved-post')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ postId: otherPost.id });
+
+      const res = await request(app.getHttpServer())
+        .delete(`/saved-post/${otherPost.id}`)
+        .set('Authorization', `Bearer ${outsider.token}`);
+
+      expect(res.status).toBe(403);
     });
   });
 

@@ -140,6 +140,21 @@ describe('Posts', () => {
       await prismaService.post.delete({ where: { id: response.body.id } });
     });
 
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+      const postDto = makePostDto({
+        groupId: group.id,
+        categoryId: category.id,
+      });
+
+      const response = await request(app.getHttpServer())
+        .post('/post')
+        .set('Authorization', `Bearer ${outsider.token}`)
+        .send(postDto);
+
+      expect(response.status).toBe(403);
+    });
+
     it('deve retornar 400 se dados obrigatórios estiverem faltando', async () => {
       const invalidDto = { type: 'INVALID_TYPE' };
 
@@ -282,6 +297,16 @@ describe('Posts', () => {
 
       expect(response.status).toBe(404);
       expect(response.body.message).toBe('Publicação não encontrada.');
+    });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+
+      const response = await request(app.getHttpServer())
+        .get(`/post/${post.id}`)
+        .set('Authorization', `Bearer ${outsider.token}`);
+
+      expect(response.status).toBe(403);
     });
 
     it('deve retornar erro 401 caso o JWT token seja inválido', async () => {
@@ -821,6 +846,16 @@ describe('Posts', () => {
       expect(response.body).toEqual([]);
     });
 
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+
+      const response = await request(app.getHttpServer())
+        .get(`/post/group/pinned/${group.id}`)
+        .set('Authorization', `Bearer ${outsider.token}`);
+
+      expect(response.status).toBe(403);
+    });
+
     it('deve retornar 401 se token JWT for inválido', async () => {
       const response = await request(app.getHttpServer())
         .get(`/post/group/pinned/${group.id}`)
@@ -850,6 +885,16 @@ describe('Posts', () => {
         total: expect.any(Number),
         lastPage: expect.any(Number),
       });
+    });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+
+      const response = await request(app.getHttpServer())
+        .get(`/post/group/${group.id}`)
+        .set('Authorization', `Bearer ${outsider.token}`);
+
+      expect(response.status).toBe(403);
     });
 
     it('deve respeitar query page e limit', async () => {
@@ -1029,6 +1074,16 @@ describe('Posts', () => {
         total: expect.any(Number),
         lastPage: expect.any(Number),
       });
+    });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+
+      const response = await request(app.getHttpServer())
+        .get(`/post/category/${category.id}`)
+        .set('Authorization', `Bearer ${outsider.token}`);
+
+      expect(response.status).toBe(403);
     });
 
     it('deve respeitar query page e limit', async () => {

@@ -7,6 +7,7 @@ import * as MediaLibrary from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
 import ScreenWithHeader from '../../components/ScreenWithHeader/ScreenWithHeader';
 import ErrorState from '../../components/ErrorState/ErrorState';
+import NoAccessState from '../../components/NoAccess/NoAccessState';
 import api from '../../services/api';
 import { GroupDataText } from '../GroupData/GroupDataStyle';
 import ArchiveIcon from '../../assets/archive-icon.svg';
@@ -34,21 +35,24 @@ type Archive = {
   postId: string;
 };
 
-export default function LessonFiles() {
+export default function LessonFiles({ navigation }: any) {
   const route = useRoute();
   const { postId, title } = route.params as { postId: string; title?: string };
   const [archives, setArchives] = useState<Archive[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [noAccess, setNoAccess] = useState(false);
 
   const fetchArchives = useCallback(async () => {
     try {
       setLoading(true);
       setLoadError(false);
+      setNoAccess(false);
       const response = await api.get(`/archives/post/${postId}`);
       setArchives(response.data);
     } catch (error) {
       setArchives([]);
+      setNoAccess((error as any)?.response?.status === 403);
       setLoadError(true);
     } finally {
       setLoading(false);
@@ -144,6 +148,18 @@ export default function LessonFiles() {
       Toast.show({ type: 'error', text1: 'Erro', text2: 'Não foi possível salvar o arquivo.' });
     }
   };
+
+  if (noAccess) {
+    return (
+      <ScreenWithHeader headerProps={{ font: 'inter-bold', text: title || 'Conteúdos da aula' }}>
+        <NoAccessState
+          text="Você não tem acesso a esta aula"
+          onEnterCode={() => navigation.navigate('EntrarGrupo')}
+          testID="lesson-files-no-access"
+        />
+      </ScreenWithHeader>
+    );
+  }
 
   if (loadError) {
     return (

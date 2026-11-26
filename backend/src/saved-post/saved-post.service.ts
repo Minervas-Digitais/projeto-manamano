@@ -71,7 +71,8 @@ export class SavedPostService {
 
   async removeSavedPost(userId: string, postId: string) {
     await this.validator.validateUserExists(userId);
-    await this.validator.validatePostExists(postId);
+    const post = await this.validator.validatePostExists(postId);
+    await this.validator.ensureGroupAccess(post.groupId, userId);
 
     const savedPost = await this.prismaService.savedPost.findUnique({
       where: {

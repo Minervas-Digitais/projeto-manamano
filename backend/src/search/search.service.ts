@@ -67,7 +67,7 @@ export class SearchService {
     const { isAdmin, groupIds } = await this.validator.getAccessibleGroupIds(callerId);
 
     const userWhere = this.buildUserWhere(createSearchDto.input);
-    const groupWhere = this.buildGroupWhere(createSearchDto.input);
+    const groupWhere = this.buildGroupWhere(createSearchDto.input, isAdmin ? undefined : groupIds);
     const postWhere = this.buildPostWhere(createSearchDto.input, isAdmin ? undefined : groupIds);
 
     const [users, groups, posts, totalUsers, totalGroups, totalPosts] = await Promise.all([
@@ -134,7 +134,7 @@ export class SearchService {
         });
       }
       case SearchFilter.GROUPS: {
-        const where = this.buildGroupWhere(createSearchDto.input);
+        const where = this.buildGroupWhere(createSearchDto.input, isAdmin ? undefined : groupIds);
         const [groups, total] = await Promise.all([
           this.prismaService.group.findMany({ where, skip, take: limit }),
           this.prismaService.group.count({ where }),
@@ -163,8 +163,9 @@ export class SearchService {
     };
   }
 
-  private buildGroupWhere(input: string): Prisma.GroupWhereInput {
+  private buildGroupWhere(input: string, groupIds?: string[]): Prisma.GroupWhereInput {
     return {
+      ...(groupIds ? { id: { in: groupIds } } : {}),
       name: {
         contains: input,
         mode: 'insensitive',
