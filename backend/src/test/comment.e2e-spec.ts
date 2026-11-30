@@ -7,7 +7,8 @@ import request from 'supertest';
 import { UserModule } from 'src/user/user.module';
 import { AuthModule } from 'src/auth/auth.module';
 import { AuthService } from 'src/auth/auth.service';
-import { createUserWithToken, createPost } from './test-helpers';
+import { createUserWithToken, createPost, createParticipant } from './test-helpers';
+import { UserRole } from '@prisma/client';
 import { NotificationService } from 'src/notification/notification.service';
 
 describe('Comment (e2e)', () => {
@@ -59,6 +60,12 @@ describe('Comment (e2e)', () => {
       },
     });
 
+    await createParticipant(prismaService, {
+      userId: user.id,
+      groupId: group.id,
+      role: UserRole.STUDENT,
+    });
+
     category = await prismaService.category.create({
       data: { name: 'Test Category', type: 'NORMAL', groupId: group.id },
     });
@@ -106,12 +113,34 @@ describe('Comment (e2e)', () => {
 
       expect(res.status).toBe(400);
     });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+
+      const dto: CreateCommentDto = {
+        content: 'comentário',
+        postId: post.id,
+      };
+
+      const res = await request(app.getHttpServer())
+        .post('/comment')
+        .set('Authorization', `Bearer ${outsider.token}`)
+        .send(dto);
+
+      expect(res.status).toBe(403);
+    });
+
     it('deve notificar o dono do post quando comentar em post de outro usuário', async () => {
       const notifySpy = jest
         .spyOn(app.get(NotificationService), 'createNotification')
         .mockResolvedValue(undefined as any);
 
       const otherUser = await createUserWithToken(prismaService, authService);
+      await createParticipant(prismaService, {
+        userId: otherUser.user.id,
+        groupId: group.id,
+        role: UserRole.STUDENT,
+      });
 
       const dto: CreateCommentDto = {
         content: 'comentário',

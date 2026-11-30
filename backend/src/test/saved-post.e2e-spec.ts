@@ -9,7 +9,14 @@ import { SavedPostModule } from 'src/saved-post/saved-post.module';
 import { PostModule } from 'src/post/post.module';
 import { BASE_MESSAGES } from 'src/messages/base.messages';
 import { POST_MESSAGES } from 'src/messages/post.messages';
-import { createCategory, createGroup, createPost, createUserWithToken } from './test-helpers';
+import {
+  createCategory,
+  createGroup,
+  createParticipant,
+  createPost,
+  createUserWithToken,
+} from './test-helpers';
+import { UserRole } from '@prisma/client';
 import { NotificationService } from 'src/notification/notification.service';
 
 describe('SavedPost (paginado com DTO global)', () => {
@@ -48,6 +55,7 @@ describe('SavedPost (paginado com DTO global)', () => {
   beforeEach(async () => {
     await prismaService.savedPost.deleteMany({});
     await prismaService.post.deleteMany({});
+    await prismaService.participant.deleteMany({});
     await prismaService.category.deleteMany({});
     await prismaService.group.deleteMany({});
     await prismaService.user.deleteMany({});
@@ -63,6 +71,11 @@ describe('SavedPost (paginado com DTO global)', () => {
     });
 
     group = await createGroup(prismaService, { name: 'Test Group' });
+    await createParticipant(prismaService, {
+      userId: user.id,
+      groupId: group.id,
+      role: UserRole.STUDENT,
+    });
     category = await createCategory(prismaService, {
       name: 'Test Category',
       groupId: group.id,
@@ -498,6 +511,25 @@ describe('SavedPost (paginado com DTO global)', () => {
         .send({ postId: 'any' });
       expect(res.status).toBe(401);
     });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+      const owner = await createUserWithToken(prismaService, authService);
+      const otherPost = await createPost(prismaService, {
+        title: 'OutsiderPost',
+        input: 'x',
+        userId: owner.user.id,
+        groupId: group.id,
+        categoryId: category.id,
+      });
+
+      const res = await request(app.getHttpServer())
+        .post('/saved-post')
+        .set('Authorization', `Bearer ${outsider.token}`)
+        .send({ postId: otherPost.id });
+
+      expect(res.status).toBe(403);
+    });
   });
 
   describe('removeSavedPost', () => {
@@ -565,6 +597,29 @@ describe('SavedPost (paginado com DTO global)', () => {
         .delete('/saved-post/some-id')
         .set('Authorization', 'Bearer invalid');
       expect(res.status).toBe(401);
+    });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+      const owner = await createUserWithToken(prismaService, authService);
+      const otherPost = await createPost(prismaService, {
+        title: 'OutsiderDelete',
+        input: 'x',
+        userId: owner.user.id,
+        groupId: group.id,
+        categoryId: category.id,
+      });
+
+      await request(app.getHttpServer())
+        .post('/saved-post')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ postId: otherPost.id });
+
+      const res = await request(app.getHttpServer())
+        .delete(`/saved-post/${otherPost.id}`)
+        .set('Authorization', `Bearer ${outsider.token}`);
+
+      expect(res.status).toBe(403);
     });
   });
 

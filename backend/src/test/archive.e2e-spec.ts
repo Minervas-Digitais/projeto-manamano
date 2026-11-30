@@ -4,7 +4,13 @@ import { ArchiveModule } from 'src/archive/archive.module';
 import { CreateArchiveDto } from 'src/archive/dto/archive.dto';
 import { PrismaService } from 'src/prisma/prisma.service';
 import request from 'supertest';
-import { createCategory, createGroup, createPost, createUserWithToken } from './test-helpers';
+import {
+  createCategory,
+  createGroup,
+  createParticipant,
+  createPost,
+  createUserWithToken,
+} from './test-helpers';
 import { AuthService } from 'src/auth/auth.service';
 import { AuthModule } from 'src/auth/auth.module';
 
@@ -47,6 +53,7 @@ describe('Archive', () => {
   describe('uploadArquivo', () => {
     it('deve fazer o upload do arquivo', async () => {
       const group = await createGroup(prismaService);
+      await createParticipant(prismaService, { userId: user.id, groupId: group.id });
 
       const dto: CreateArchiveDto = {
         name: 'arquivo-teste',
@@ -86,11 +93,32 @@ describe('Archive', () => {
 
       expect(res.status).toBe(401);
     });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+      const group = await createGroup(prismaService);
+
+      const dto: CreateArchiveDto = {
+        name: 'arquivo-teste',
+        mimeType: 'text/plain',
+        contentBase64: 'base64string',
+        groupId: group.id,
+        type: 'IMAGE',
+      };
+
+      const res = await request(app.getHttpServer())
+        .post('/archives')
+        .set('Authorization', `Bearer ${outsider.token}`)
+        .send(dto);
+
+      expect(res.status).toBe(403);
+    });
   });
 
   describe('getArchive', () => {
     it('deve retornar um arquivo', async () => {
       const group = await createGroup(prismaService);
+      await createParticipant(prismaService, { userId: user.id, groupId: group.id });
 
       const archive = await prismaService.archive.create({
         data: {
@@ -119,11 +147,35 @@ describe('Archive', () => {
 
       expect(res.status).toBe(404);
     });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+      const group = await createGroup(prismaService);
+      await createParticipant(prismaService, { userId: user.id, groupId: group.id });
+
+      const archive = await prismaService.archive.create({
+        data: {
+          name: 'file',
+          mimeType: 'text/plain',
+          contentBase64: 'base64',
+          type: 'text/plain',
+          userId: user.id,
+          groupId: group.id,
+        },
+      });
+
+      const res = await request(app.getHttpServer())
+        .get(`/archives/${archive.id}`)
+        .set('Authorization', `Bearer ${outsider.token}`);
+
+      expect(res.status).toBe(403);
+    });
   });
 
   describe('getArchivesByPostId', () => {
     it('deve retornar arquivos do post', async () => {
       const group = await createGroup(prismaService);
+      await createParticipant(prismaService, { userId: user.id, groupId: group.id });
 
       const category = await createCategory(prismaService, {
         groupId: group.id,
@@ -158,6 +210,7 @@ describe('Archive', () => {
 
     it('deve retornar array vazio se não houver arquivos', async () => {
       const group = await createGroup(prismaService);
+      await createParticipant(prismaService, { userId: user.id, groupId: group.id });
 
       const category = await createCategory(prismaService, {
         groupId: group.id,
@@ -184,11 +237,31 @@ describe('Archive', () => {
 
       expect(res.status).toBe(404);
     });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+      const group = await createGroup(prismaService);
+      await createParticipant(prismaService, { userId: user.id, groupId: group.id });
+
+      const category = await createCategory(prismaService, { groupId: group.id });
+      const post = await createPost(prismaService, {
+        userId: user.id,
+        groupId: group.id,
+        categoryId: category.id,
+      });
+
+      const res = await request(app.getHttpServer())
+        .get(`/archives/post/${post.id}`)
+        .set('Authorization', `Bearer ${outsider.token}`);
+
+      expect(res.status).toBe(403);
+    });
   });
 
   describe('getArchivesByGroupId', () => {
     it('deve retornar arquivos do grupo', async () => {
       const group = await createGroup(prismaService);
+      await createParticipant(prismaService, { userId: user.id, groupId: group.id });
 
       const archive = await prismaService.archive.create({
         data: {
@@ -212,6 +285,7 @@ describe('Archive', () => {
 
     it('deve retornar array vazio se grupo não tiver arquivos', async () => {
       const group = await createGroup(prismaService);
+      await createParticipant(prismaService, { userId: user.id, groupId: group.id });
 
       const res = await request(app.getHttpServer())
         .get(`/archives/group/${group.id}`)
@@ -227,6 +301,18 @@ describe('Archive', () => {
         .set('Authorization', `Bearer ${userToken}`);
 
       expect(res.status).toBe(404);
+    });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+      const group = await createGroup(prismaService);
+      await createParticipant(prismaService, { userId: user.id, groupId: group.id });
+
+      const res = await request(app.getHttpServer())
+        .get(`/archives/group/${group.id}`)
+        .set('Authorization', `Bearer ${outsider.token}`);
+
+      expect(res.status).toBe(403);
     });
   });
 });

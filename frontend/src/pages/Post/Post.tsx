@@ -40,6 +40,7 @@ import { RootStackParamList } from '../../navigation/types';
 import { useSavedPosts } from '../../context/SavedPostsContext';
 import ScreenWithHeader from '../../components/ScreenWithHeader/ScreenWithHeader';
 import { useAuth } from '../../context/auth/useAuth';
+import NoAccessState from '../../components/NoAccess/NoAccessState';
 
 const { width } = Dimensions.get('window');
 const defaultAvatar = require('../../assets/user-profile.png');
@@ -260,6 +261,24 @@ export default function Post() {
   };
 
   const createDeepLink = () => `manamano://post/${postId}`;
+
+  const noAccess = (postQuery.error as any)?.response?.status === 403;
+
+  if (noAccess) {
+    return (
+      <ScreenWithHeader
+        headerProps={{
+          font: 'inter-bold',
+          text: 'Publicação',
+        }}>
+        <NoAccessState
+          text="Você não tem acesso a esta publicação"
+          onEnterCode={() => navigation.navigate('EntrarGrupo')}
+          testID="post-no-access"
+        />
+      </ScreenWithHeader>
+    );
+  }
 
   const onShare = async () => {
     const deepLink = createDeepLink();

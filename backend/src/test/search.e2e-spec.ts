@@ -15,10 +15,12 @@ import { BASE_MESSAGES } from 'src/messages/base.messages';
 import {
   createCategory,
   createGroup,
+  createParticipant,
   createPost,
   createUser,
   createUserWithToken,
 } from './test-helpers';
+import { UserRole } from '@prisma/client';
 
 describe('SearchController', () => {
   let app: INestApplication;
@@ -50,6 +52,7 @@ describe('SearchController', () => {
 
   beforeEach(async () => {
     await prismaService.post.deleteMany({});
+    await prismaService.participant.deleteMany({});
     await prismaService.category.deleteMany({});
     await prismaService.group.deleteMany({});
     await prismaService.user.deleteMany({});
@@ -61,6 +64,11 @@ describe('SearchController', () => {
     userToken = userResult.token;
 
     group = await createGroup(prismaService, { name: 'Test Group' });
+    await createParticipant(prismaService, {
+      userId: user.id,
+      groupId: group.id,
+      role: UserRole.STUDENT,
+    });
 
     category = await createCategory(prismaService, {
       name: 'Test Category',
@@ -132,6 +140,21 @@ describe('SearchController', () => {
       response.body.groups.forEach((g: any) => {
         expect(g).not.toHaveProperty('inviteCode');
       });
+    });
+
+    it('não deve listar grupos dos quais o usuário não participa', async () => {
+      const outsider = await createGroup(prismaService, { name: 'Test Grupo Externo' });
+
+      const response = await request(app.getHttpServer())
+        .post('/search')
+        .set('Authorization', 'Bearer ' + userToken)
+        .send({ input: 'Test' });
+
+      expect(response.status).toBe(201);
+      const ids = response.body.groups.map((g: any) => g.id);
+      expect(ids).toContain(group.id);
+      expect(ids).not.toContain(outsider.id);
+      expect(response.body.pagination.groups.total).toBe(1);
     });
 
     it('deve retornar metadados de paginação com valores padrão (page=1, limit=5, PaginatedResponseDto)', async () => {
@@ -452,6 +475,21 @@ describe('SearchController', () => {
         total: expect.any(Number),
         lastPage: expect.any(Number),
       });
+    });
+
+    it('não deve listar grupos dos quais o usuário não participa na busca por filtro', async () => {
+      const outsider = await createGroup(prismaService, { name: 'Test Grupo Externo' });
+
+      const response = await request(app.getHttpServer())
+        .post('/search/filter/groups')
+        .set('Authorization', 'Bearer ' + userToken)
+        .send({ input: 'Test' });
+
+      expect(response.status).toBe(200);
+      const ids = response.body.data.map((g: any) => g.id);
+      expect(ids).toContain(group.id);
+      expect(ids).not.toContain(outsider.id);
+      expect(response.body.meta.total).toBe(1);
     });
 
     it('deve retornar resultados de pesquisa para posts', async () => {

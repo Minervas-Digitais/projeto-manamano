@@ -95,6 +95,11 @@ describe('Posts', () => {
     adminToken = adminResult.token;
 
     group = await createGroup(prismaService, { name: 'Test Group' });
+    await createParticipant(prismaService, {
+      userId: user.id,
+      groupId: group.id,
+      role: UserRole.STUDENT,
+    });
     category = await createCategory(prismaService, {
       name: 'Test Category',
       groupId: group.id,
@@ -133,6 +138,21 @@ describe('Posts', () => {
       });
 
       await prismaService.post.delete({ where: { id: response.body.id } });
+    });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+      const postDto = makePostDto({
+        groupId: group.id,
+        categoryId: category.id,
+      });
+
+      const response = await request(app.getHttpServer())
+        .post('/post')
+        .set('Authorization', `Bearer ${outsider.token}`)
+        .send(postDto);
+
+      expect(response.status).toBe(403);
     });
 
     it('deve retornar 400 se dados obrigatórios estiverem faltando', async () => {
@@ -277,6 +297,16 @@ describe('Posts', () => {
 
       expect(response.status).toBe(404);
       expect(response.body.message).toBe('Publicação não encontrada.');
+    });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+
+      const response = await request(app.getHttpServer())
+        .get(`/post/${post.id}`)
+        .set('Authorization', `Bearer ${outsider.token}`);
+
+      expect(response.status).toBe(403);
     });
 
     it('deve retornar erro 401 caso o JWT token seja inválido', async () => {
@@ -467,6 +497,11 @@ describe('Posts', () => {
       const userRes = await createUserWithToken(prismaService, authService, {
         fullName: 'Test User',
       });
+      await createParticipant(prismaService, {
+        userId: userRes.user.id,
+        groupId: group.id,
+        role: UserRole.STUDENT,
+      });
 
       userToken = userRes.token;
 
@@ -536,6 +571,11 @@ describe('Posts', () => {
     it('deve remover um post salvo com sucesso', async () => {
       const userRes = await createUserWithToken(prismaService, authService, {
         fullName: 'Test User',
+      });
+      await createParticipant(prismaService, {
+        userId: userRes.user.id,
+        groupId: group.id,
+        role: UserRole.STUDENT,
       });
 
       userToken = userRes.token;
@@ -806,6 +846,16 @@ describe('Posts', () => {
       expect(response.body).toEqual([]);
     });
 
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+
+      const response = await request(app.getHttpServer())
+        .get(`/post/group/pinned/${group.id}`)
+        .set('Authorization', `Bearer ${outsider.token}`);
+
+      expect(response.status).toBe(403);
+    });
+
     it('deve retornar 401 se token JWT for inválido', async () => {
       const response = await request(app.getHttpServer())
         .get(`/post/group/pinned/${group.id}`)
@@ -835,6 +885,16 @@ describe('Posts', () => {
         total: expect.any(Number),
         lastPage: expect.any(Number),
       });
+    });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+
+      const response = await request(app.getHttpServer())
+        .get(`/post/group/${group.id}`)
+        .set('Authorization', `Bearer ${outsider.token}`);
+
+      expect(response.status).toBe(403);
     });
 
     it('deve respeitar query page e limit', async () => {
@@ -1014,6 +1074,16 @@ describe('Posts', () => {
         total: expect.any(Number),
         lastPage: expect.any(Number),
       });
+    });
+
+    it('deve retornar 403 se usuário não participar do grupo', async () => {
+      const outsider = await createUserWithToken(prismaService, authService);
+
+      const response = await request(app.getHttpServer())
+        .get(`/post/category/${category.id}`)
+        .set('Authorization', `Bearer ${outsider.token}`);
+
+      expect(response.status).toBe(403);
     });
 
     it('deve respeitar query page e limit', async () => {
@@ -1292,6 +1362,11 @@ describe('Posts', () => {
   describe('getGroupPosts - branching extra', () => {
     it('deve retornar PaginatedResponseDto vazio quando grupo sem posts (branch total 0)', async () => {
       const emptyGroup = await createGroup(prismaService, { name: 'Vazio' });
+      await createParticipant(prismaService, {
+        userId: user.id,
+        groupId: emptyGroup.id,
+        role: UserRole.STUDENT,
+      });
       const res = await request(app.getHttpServer())
         .get(`/post/group/${emptyGroup.id}`)
         .set('Authorization', `Bearer ${userToken}`);
