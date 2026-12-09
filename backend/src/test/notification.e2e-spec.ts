@@ -155,6 +155,24 @@ describe('Notification', () => {
       expect(res.body.count).toBeGreaterThan(0);
     });
 
+    it('deve bloquear notificação FIXED para grupo do qual não participa', async () => {
+      const dto: CreateNotificationDto = {
+        recipientId: null,
+        body: 'grupo',
+        type: NotificationType.FIXED,
+        groupId: group.id,
+        groupName: 'Grupo',
+        senderName: 'Outsider',
+      };
+
+      const res = await request(app.getHttpServer())
+        .post('/notifications')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send(dto);
+
+      expect(res.status).toBe(403);
+    });
+
     it('Deve retornar count 0 ao criar notificação FIXED para grupo sem participantes', async () => {
       const emptyGroupId = await prismaService.group
         .create({
@@ -176,7 +194,7 @@ describe('Notification', () => {
 
       const response = await request(app.getHttpServer())
         .post('/notifications')
-        .set('Authorization', 'Bearer ' + senderToken)
+        .set('Authorization', 'Bearer ' + adminToken)
         .send(notificationDTO);
 
       expect(response.status).toBe(201);
@@ -197,7 +215,7 @@ describe('Notification', () => {
 
       const res = await request(app.getHttpServer())
         .post('/notifications')
-        .set('Authorization', `Bearer ${senderToken}`)
+        .set('Authorization', `Bearer ${adminToken}`)
         .send(dto);
 
       expect(res.status).toBe(201);

@@ -49,6 +49,7 @@ import useFetch from '../../hooks/useFetch';
 import ErrorState from '../../components/ErrorState/ErrorState';
 import StaleDataBanner from '../../components/StaleDataBanner/StaleDataBanner';
 import EmptyState from '../../components/EmptyState/EmptyState';
+import NoAccessState from '../../components/NoAccess/NoAccessState';
 
 export default function GroupPage({ navigation }: any) {
   const route = useRoute();
@@ -124,25 +125,35 @@ export default function GroupPage({ navigation }: any) {
   const roleQuery = useFetch<any>(
     async () => (await api.get(`/participant/group/${groupId}/me`)).data,
     [groupId, loggedId],
-    {
-      enabled: fetchEnabled,
-      onError: (error: any) => {
-        // 404 é resposta da API (não participa do grupo): avisa sempre.
-        if (error?.response?.status === 404) {
-          Toast.show({
-            type: 'warning',
-            text1: 'Você não faz parte deste grupo',
-            text2: 'Entre no grupo para ver o conteúdo completo.',
-          });
-        }
-      },
-    },
+    { enabled: fetchEnabled },
+  );
+
+  const meUserQuery = useFetch<any>(
+    () => api.get(`/user/${loggedId}`).then((res) => res.data),
+    [loggedId],
+    { enabled: !!loggedId },
+  );
+
+  // Em deep links (manamano://group/:id) o nome não vem junto: busca a projeção pública
+  const groupInfoQuery = useFetch<any>(
+    () => api.get(`/group/${groupId}`).then((res) => res.data),
+    [groupId, loggedId],
+    { enabled: !!groupId && !!loggedId && !groupName },
   );
 
   const categories = categoriesQuery.data ?? [];
   const archives = archivesQuery.data ?? [];
   const posts = [...(postsQuery.data?.posts ?? []), ...extraPosts];
-  const userRole = roleQuery.data?.role ?? 'MEMBER';
+  const isAdmin = meUserQuery.data?.sysRole === 'ADMIN';
+  const roleStatus = (roleQuery.error as any)?.response?.status;
+  const noAccess =
+    meUserQuery.data !== undefined &&
+    !isAdmin &&
+    !roleQuery.loading &&
+    roleStatus != null &&
+    [403, 404].includes(roleStatus);
+  const userRole = isAdmin ? 'INSTRUCTOR' : (roleQuery.data?.role ?? 'MEMBER');
+  const displayName = groupName ?? groupInfoQuery.data?.name ?? 'Grupo';
 
   // Paginação por páginas para Aulas (filtrado de posts)
   const classPosts = posts.filter((p: any) => p.type === 'CLASS');
@@ -272,7 +283,7 @@ export default function GroupPage({ navigation }: any) {
       if (!isPinned) {
         await api.post('/notifications', {
           groupId,
-          groupName,
+          groupName: displayName,
           type: 'FIXED',
           body: '',
           idContent: id,
@@ -310,12 +321,28 @@ export default function GroupPage({ navigation }: any) {
     setModalOptions(false);
   };
 
+  if (noAccess) {
+    return (
+      <ScreenWithHeader
+        headerProps={{
+          font: 'inter-bold',
+          text: displayName,
+        }}>
+        <NoAccessState
+          text="Você não faz parte deste grupo"
+          onEnterCode={() => navigation.navigate('EntrarGrupo')}
+          testID="group-page-no-access"
+        />
+      </ScreenWithHeader>
+    );
+  }
+
   if (!!postsQuery.error && postsQuery.data === undefined) {
     return (
       <ScreenWithHeader
         headerProps={{
           font: 'inter-bold',
-          text: groupName,
+          text: displayName,
           menu: true,
         }}>
         <ErrorState
@@ -330,7 +357,7 @@ export default function GroupPage({ navigation }: any) {
     <ScreenWithHeader
       headerProps={{
         font: 'inter-bold',
-        text: groupName,
+        text: displayName,
         icon: userRole === 'INSTRUCTOR' ? <DotsMenuIcon /> : <BellIcon />,
         onPress:
           userRole === 'INSTRUCTOR' ? () => setModalOptions(!modalOptions) : handleNotification,

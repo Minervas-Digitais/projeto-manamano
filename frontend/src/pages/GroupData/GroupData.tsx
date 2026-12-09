@@ -22,6 +22,7 @@ import api from '../../services/api';
 import useFetch from '../../hooks/useFetch';
 import ErrorState from '../../components/ErrorState/ErrorState';
 import LoadingState from '../../components/LoadingState/LoadingState';
+import NoAccessState from '../../components/NoAccess/NoAccessState';
 import NotificationIcon from '../../assets/notification-icon.svg';
 import EditIcon from '../../assets/edit-icon.svg';
 import TrashCan from '../../assets/trash-can.svg';
@@ -105,6 +106,9 @@ export default function GroupData({ navigation }: any) {
   }, [membersQuery.data]);
 
   const groupParticipant = [...(membersQuery.data?.data ?? []), ...extraMembers];
+  const membersStatus = (membersQuery.error as any)?.response?.status;
+  const noAccess =
+    userRoleQuery.data !== undefined && userRole !== 'ADMIN' && membersStatus === 403;
   const loggedUserParticipantRole =
     groupParticipant.find((participant: any) => participant.userId === loggedId)?.role ?? 'MEMBER';
 
@@ -175,6 +179,22 @@ export default function GroupData({ navigation }: any) {
     loggedUserParticipantRole === 'ADMIN' ||
     loggedUserParticipantRole === 'MODERATOR' ||
     loggedUserParticipantRole === 'INSTRUCTOR';
+
+  if (noAccess) {
+    return (
+      <ScreenWithHeader
+        headerProps={{
+          font: 'inter-bold',
+          text: 'Dados do grupo',
+        }}>
+        <NoAccessState
+          text="Você não faz parte deste grupo"
+          onEnterCode={() => navigation.navigate('EntrarGrupo')}
+          testID="group-data-no-access"
+        />
+      </ScreenWithHeader>
+    );
+  }
 
   if (!!groupQuery.error && !groupInfo) {
     return (
