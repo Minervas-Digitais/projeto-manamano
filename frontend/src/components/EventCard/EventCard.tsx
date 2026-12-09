@@ -20,7 +20,7 @@ export default function EventCard({ date, title, description }: any) {
   }
 
   return (
-    <EventCardContainer activeOpacity={0.9}>
+    <EventCardContainer>
       <EventCardHeader>
         <GroupDataText font="inter-regular" color="#7A7A7A" size="11px">
           Evento

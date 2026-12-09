@@ -16,8 +16,8 @@ import { useSavedPosts } from '../../context/SavedPostsContext';
 
 type ModalOptionsProps = {
   onShare: () => void;
-  onPressFix: () => void;
-  fixed: boolean;
+  onPressFix?: () => void;
+  fixed?: boolean;
   handleSavePress: () => void;
   postId: string;
 };
@@ -25,7 +25,7 @@ type ModalOptionsProps = {
 export default function ModalOptions({
   onShare,
   onPressFix,
-  fixed,
+  fixed = false,
   handleSavePress,
   postId,
 }: ModalOptionsProps) {
@@ -60,29 +60,14 @@ export default function ModalOptions({
         </ModalOptionsOptionsText>
       </ModalOptionsOptionsContainer>
 
-      {fixed ? (
-        <ModalOptionsOptionsContainer>
+      {onPressFix ? (
+        <ModalOptionsOptionsContainer onPress={onPressFix}>
           <Fix />
-          <ModalOptionsOptionsText
-            font="inter-regular"
-            color="#515151"
-            size="13px"
-            onPress={onPressFix}>
-            Desfixar
+          <ModalOptionsOptionsText font="inter-regular" color="#515151" size="13px">
+            {fixed ? 'Desfixar' : 'Fixar'}
           </ModalOptionsOptionsText>
         </ModalOptionsOptionsContainer>
-      ) : (
-        <ModalOptionsOptionsContainer>
-          <Fix />
-          <ModalOptionsOptionsText
-            font="inter-regular"
-            color="#515151"
-            size="13px"
-            onPress={onPressFix}>
-            Fixar
-          </ModalOptionsOptionsText>
-        </ModalOptionsOptionsContainer>
-      )}
+      ) : null}
     </ModalOptionsContainer>
   );
 }

@@ -28,20 +28,42 @@ export default function HeaderCustom({
       ) : (
         <BackButton />
       )}
-      <TouchableOpacity
-        onPress={onPressTitle}
-        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}
-        activeOpacity={0.7}>
-        <HeaderText
-          font={font}
-          numberOfLines={1}
-          ellipsizeMode="tail"
-          adjustsFontSizeToFit
-          {...(testID ? { testID } : {})}>
-          {text}
-        </HeaderText>
-      </TouchableOpacity>
-      {icon ? <TouchableOpacity onPress={onPress}>{icon}</TouchableOpacity> : <NoIcon />}
+      {onPressTitle ? (
+        <TouchableOpacity
+          onPress={onPressTitle}
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}
+          activeOpacity={0.7}>
+          <HeaderText
+            font={font}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            adjustsFontSizeToFit
+            {...(testID ? { testID } : {})}>
+            {text}
+          </HeaderText>
+        </TouchableOpacity>
+      ) : (
+        <View
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}>
+          <HeaderText
+            font={font}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            adjustsFontSizeToFit
+            {...(testID ? { testID } : {})}>
+            {text}
+          </HeaderText>
+        </View>
+      )}
+      {icon ? (
+        onPress ? (
+          <TouchableOpacity onPress={onPress}>{icon}</TouchableOpacity>
+        ) : (
+          <View>{icon}</View>
+        )
+      ) : (
+        <NoIcon />
+      )}
     </HeaderContainer>
   );
 }

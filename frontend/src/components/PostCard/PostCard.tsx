@@ -193,19 +193,11 @@ export default function PostCard({
       </GroupDataText>
       <PostCardSpaceBetween style={{ alignItems: 'flex-end', paddingTop: 15 }}>
         <PostCardIcons>
-          <TouchableOpacity>
-            <CommentIcon width="15px" height="15px" />
-          </TouchableOpacity>
+          <CommentIcon width="15px" height="15px" />
           <GroupDataText font="inter-bold" color="#160E47" size="10px">
             {numComments}
           </GroupDataText>
-          {fix ? (
-            <TouchableOpacity>
-              <FixIcon width="15px" height="15px" />
-            </TouchableOpacity>
-          ) : (
-            ''
-          )}
+          {fix ? <FixIcon width="15px" height="15px" /> : ''}
         </PostCardIcons>
         <GroupDataText font="inter-regular" color="#515151" size="10px" style={{ marginRight: 8 }}>
           {formattedDate}

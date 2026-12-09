@@ -1,6 +1,6 @@
 import styled from 'styled-components/native';
 
-export const EventCardContainer = styled.TouchableOpacity`
+export const EventCardContainer = styled.View`
   width: 98%;
   border: solid 1px #d8d7d7;
   border-radius: 15px;

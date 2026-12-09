@@ -31,7 +31,7 @@ export const AddRemoveArchiveIcon = styled.Pressable`
   right: -6px;
   border-radius: 10px;
 `;
-export const ArchivePressable = styled.Pressable`
+export const ArchivePressable = styled.View`
   width: 75px;
   height: 100px;
 `;

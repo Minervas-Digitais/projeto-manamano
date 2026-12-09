@@ -394,6 +394,7 @@ export default function Profile({ navigation, route }: any) {
                           date={item.createdAt}
                           share
                           postId={item.id}
+                          onPressPost={() => navigation.navigate('Post', { postId: item.id })}
                         />
                       ))}
                       {hasMoreUserPosts && (
@@ -444,6 +445,7 @@ export default function Profile({ navigation, route }: any) {
                         date={item.createdAt}
                         share
                         postId={item.id}
+                        onPressPost={() => navigation.navigate('Post', { postId: item.id })}
                       />
                     ))}
                     {hasMoreSavedPosts && (

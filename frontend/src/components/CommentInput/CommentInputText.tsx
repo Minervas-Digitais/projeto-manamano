@@ -21,7 +21,6 @@ export default function CommentInputTextCustom({
   value,
   isFocused,
   onPressSubmit,
-  onPressLink,
   onBlur,
 }: any) {
   const defaultAvatar = require('../../assets/user-profile.png');
@@ -66,9 +65,7 @@ export default function CommentInputTextCustom({
             autoFocus
           />
           <ButtonContainer>
-            <Pressable onPress={onPressLink}>
-              <LinkIcon />
-            </Pressable>
+            <LinkIcon />
             <Pressable onPress={onPressSubmit} testID="enviar-comentario">
               <SendButton />
             </Pressable>

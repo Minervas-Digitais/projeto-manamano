@@ -33,7 +33,6 @@ import Search from './src/pages/Search/Search';
 import CreateGroup from './src/pages/CreateGroup/CreateGroup';
 import EditGroup from './src/pages/EditGroup/EditGroup';
 import NotificationPage from './src/pages/NotificationPage/NotificationPage';
-import ADMPage from './src/pages/ADMPage/ADMPage';
 import GlobalNotificationPage from './src/pages/GlobalNotificationPage/GlobalNotificationPage';
 import Groups from './src/pages/Groups/Groups';
 import LessonFiles from './src/pages/LessonFiles/LessonFiles';
@@ -74,7 +73,6 @@ function AppNavigator({ linking }: { linking: any }) {
           options={{ headerShown: false }}
         />
         <Stack.Screen name="Config" component={Config} options={{ headerShown: false }} />
-        <Stack.Screen name="ADMPage" component={ADMPage} options={{ headerShown: false }} />
         <Stack.Screen
           name="GlobalNotification"
           component={GlobalNotificationPage}

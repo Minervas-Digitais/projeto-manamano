@@ -310,13 +310,7 @@ export default function Post() {
           display: loggedId ? 'flex' : 'none',
         }}>
         {modalOptions ? (
-          <ModalOptions
-            postId={postId}
-            fixed={false}
-            handleSavePress={handleSavePress}
-            onShare={onShare}
-            onPressFix={() => {}}
-          />
+          <ModalOptions postId={postId} handleSavePress={handleSavePress} onShare={onShare} />
         ) : (
           ''
         )}

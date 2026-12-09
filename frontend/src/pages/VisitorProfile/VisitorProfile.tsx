@@ -175,9 +175,7 @@ export default function VisitorProfile({ navigation }: any) {
             <TouchableOpacity testID="menu-toggle-button" onPress={toggleMenu}>
               <MenuIcon />
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => {}}>
-              <ShareWhiteIcon />
-            </TouchableOpacity>
+            <ShareWhiteIcon />
           </ProfileContainerButtons>
           <ProfileContainerData>
             <ProfileImage

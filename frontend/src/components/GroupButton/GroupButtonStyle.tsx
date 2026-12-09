@@ -45,7 +45,7 @@ export const GroupOnlineCircle = styled.View`
   border-radius: 50px;
 `;
 
-export const GroupFilterContainer = styled.TouchableOpacity`
+export const GroupFilterContainer = styled.View`
   display: flex;
   flex-direction: row;
   justify-content: flex-end;

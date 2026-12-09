@@ -19,7 +19,7 @@ export const RemoveArchiveIcon = styled.Pressable`
   right: -4px;
   border-radius: 10px;
 `;
-export const NewPostArchivePressable = styled.Pressable`
+export const NewPostArchivePressable = styled.View`
   width: 50px;
   height: 50px;
 `;

@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { Buffer } from 'buffer';
 import { MMKV } from 'react-native-mmkv';
+import { NavigationProp, useNavigation } from '@react-navigation/native';
 import {
   PageContainer,
   SearchInputWrapper,
@@ -29,6 +30,7 @@ import api from '../../services/api';
 import useFetch from '../../hooks/useFetch';
 import ScreenWithHeader from '../../components/ScreenWithHeader/ScreenWithHeader';
 import { useAuth } from '../../context/auth/useAuth';
+import { RootStackParamList } from '../../navigation/types';
 
 const storage = new MMKV();
 
@@ -40,6 +42,7 @@ interface User {
 
 export default function Search() {
   const { loggedId } = useAuth();
+  const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const [searchText, setSearchText] = useState<string>('');
   const [debouncedSearchText, setDebouncedSearchText] = useState<string>('');
   const [timeoutId, setTimeoutId] = useState<ReturnType<typeof setTimeout> | null>(null);
@@ -97,7 +100,14 @@ export default function Search() {
     storage.set('recentUsers', JSON.stringify(updatedUsers));
   };
 
-  const handleAvatarPress = () => {};
+  const handleUserPress = (userId: string) => {
+    const id = String(userId);
+    if (id === String(loggedId)) {
+      navigation.navigate('Profile', { id });
+      return;
+    }
+    navigation.navigate('VisitorProfile', { id });
+  };
 
   const screenWidth = Dimensions.get('window').width;
 
@@ -190,7 +200,7 @@ export default function Search() {
                       style={{ alignItems: 'center', marginRight: 20 }}
                       testID={`usuario-${user.name.toLowerCase().replace(/\s/g, '-')}`}>
                       <TouchableOpacity
-                        onPress={() => handleAvatarPress()}
+                        onPress={() => handleUserPress(user.id)}
                         testID={`touchable-avatar-image-${user.id}`}>
                         <Image
                           source={user.avatar || avatar}
@@ -205,7 +215,7 @@ export default function Search() {
                       {nameParts.length >= 2 ? (
                         <View>
                           <TouchableOpacity
-                            onPress={() => handleAvatarPress()}
+                            onPress={() => handleUserPress(user.id)}
                             testID={`touchable-avatar-name1-${user.id}`}>
                             <Text
                               style={{
@@ -228,7 +238,7 @@ export default function Search() {
                       ) : (
                         <View>
                           <TouchableOpacity
-                            onPress={() => handleAvatarPress()}
+                            onPress={() => handleUserPress(user.id)}
                             testID={`touchable-avatar-name-${user.id}`}>
                             <Text
                               style={{

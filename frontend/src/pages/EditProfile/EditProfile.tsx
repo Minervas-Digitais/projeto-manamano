@@ -339,9 +339,7 @@ export default function EditProfile() {
             </EditImageButton>
             <ProfilePic source={profileData ? profileData.profileImage : defaultProfImage} />
             <PencilButton>
-              <TouchableOpacity onPress={() => {}}>
-                <EditButton width={24} height={24} />
-              </TouchableOpacity>
+              <EditButton width={24} height={24} />
             </PencilButton>
             <Controller
               control={control}
